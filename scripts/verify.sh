@@ -10,6 +10,7 @@ moon test
 moon test --target js
 sh check-cli.sh
 sh scripts/build-web.sh
+python3 scripts/integration.py
 node scripts/differential.mjs
 node scripts/benchmark.mjs
 python3 scripts/mutations.py

@@ -1,75 +1,75 @@
 # StoryCheck
 
-用 MoonBit 检查互动剧情的分支结构。剧情编辑器或 AI 写作工具导出 JSON 后，运行一次即可定位失效选项、不可达结局和走不出去的分支。无需模型、网络服务或第三方包。
+[![Verify StoryCheck](https://github.com/jakelihua/storycheck-mbt/actions/workflows/verify.yml/badge.svg)](https://github.com/jakelihua/storycheck-mbt/actions/workflows/verify.yml)
 
-## 一分钟复现
+**玩家走到潮门时，手里真的有钥匙吗？** 旧版沿剧情连线能找到灯塔。打开 [潮门样例](examples/harbor.json)，走近路的玩家没有钥匙，只能在潮门和礁石之间往返。绕道帮灯塔员的玩家到达同一扇门，却能正常通关。
 
-使用 MoonBit 工具链（已测试 moon 0.1.20261218），在仓库根目录执行以下命令。适用于 macOS 或 Linux。
+StoryCheck 用 MoonBit 检查每个可达的「节点 + 变量值」能否到达某个结局，给出**最短受困路径**，生成能在修复后回放的测试。适合在互动叙事、任务流程和对话编辑器导出 JSON 后使用。核心只依赖 MoonBit 标准库，剧情在本地处理。
+
+[格式与算法](docs/engine.md) · [验证记录与技术复盘](docs/evidence.md) · [旧版命令](docs/static.md) · [公开库接口](engine/pkg.generated.mbti)
+
+## 两分钟演示
+
+下载 [最近成功的 CI 运行](https://github.com/jakelihua/storycheck-mbt/actions/workflows/verify.yml) 中的 `storycheck-offline` 构件，解压后双击 `storycheck.html`。GitHub 下载构件通常需要登录。也可在仓库根目录用 MoonBit 和 Python 3 构建，无需 npm 或 Web 服务器。
+
+```sh
+sh scripts/build-web.sh
+# 用浏览器打开 _build/storycheck.html
+```
+
+1. 默认样例「潮门的钥匙」会选中潮门的 #1 状态。开锁需要钥匙为 1，实际为 0。切换到 #4，比较同一节点的两份背包。
+2. 点「回放测试」，7 个检查点有 2 个失败。点「应用样例修复」给近路加上钥匙，再回放，原 7 个检查点全部通过。修复后总状态数从 7 增至 8，页面同时检查新状态。
+3. 换到「渡口之约」，修复方式是限制低信任时立约。死路消失，但旧测试会提示选项不再可用。确认这是预期设计后再点「重建测试集」。
+4. 打开「编辑 JSON」，导入文件或直接修改。编辑保留首次测试集，导入开启新比较。将状态上限改成 2 重新检查，观察未知结果。所有内置剧情均为原创合成样例。
+
+## 在终端复现
+
+已验证 moon 0.1.20261218、moonc 1.0.0-rc3+59b6157b9。以下命令在 macOS 或 Linux 的仓库根目录执行。示例中前三次诊断的预期结果写在命令旁。
 
 ```sh
 moon test
-moon run . -- "$(cat examples/trap.json)"
+bad="$(cat examples/harbor.json)"
+fixed="$(cat examples/harbor-fixed.json)"
+moon run . -- --states "$bad"                    # 退出 1，witness 为 [0,1]
+moon run . -- --generate "$bad" > _build/tests.json
+moon run . -- --replay "$bad" "$(cat _build/tests.json)"    # 退出 1，#1、#3 失败
+moon run . -- --replay "$fixed" "$(cat _build/tests.json)"  # 退出 0，checked 为 7
+moon run . -- --states "$fixed"                  # 退出 0，8 个状态均可通关
+moon run . -- --states "$bad" 2                  # 退出 3，STATE_LIMIT
 ```
 
-玩家从码头走进山洞，只能在石门和山洞之间来回。工具会打印最短复现路径，并以状态码 1 退出。
+`--states STORY [LIMIT]` 返回状态、反例和未到达节点。`--generate STORY [LIMIT]` 在探索完整时输出测试集，即使原故事有问题也能生成。`--replay STORY SUITE [LIMIT]` 只验证旧检查点。发布前同时跑 **states 与 replay**，防止新增分支漏检。
 
-```text
-NO_EXIT 码头 -> 山洞
-NO_EXIT 码头 -> 山洞 -> 石门
-UNREACHABLE_END 灯塔
-```
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 检查通过，或测试集生成成功 |
+| 1 | 找到受困状态、未到达节点或回放失败 |
+| 2 | 参数、模型或测试集无效 |
+| 3 | 超出预算，结果未知。生成模式此时输出诊断报告，请勿当成测试集 |
 
-给石门增加通往灯塔的选项，重跑修复样例。
+旧格式的目标字符串数组仍使用原来的默认模式、`--json`、`--stats`、`--paths`、`--cycles` 和 `--dot`。[静态样例和输出](docs/static.md) 保持原有接口。
+
+### 大文件与编辑器
+
+命令行传入长 JSON 可能超过系统参数长度。文件模式以 Node 24 为载体，调用同一个 MoonBit JS 导出函数，无 npm 运行依赖。
 
 ```sh
-moon run . -- "$(cat examples/fixed.json)"
-# OK
+moon build --target js --release web/bridge
+node scripts/story-file.mjs --generate examples/harbor.json > _build/suite.json
+node scripts/story-file.mjs --replay examples/harbor-fixed.json _build/suite.json
+node scripts/story-file.mjs --states examples/trust-fixed.json
 ```
 
-## 输入约定
+MoonBit 应用可通过本地 `moon.work` 引入 `jakelihua/storycheck/engine`。参见 [独立消费模块测试](scripts/integration.py) 和 [接入说明](docs/engine.md#作为-moonbit-库使用)。本仓库没有向 Mooncakes 发布包。
 
-```json
-{
-  "start": "序章",
-  "nodes": {"序章": ["回想", "回家"], "回想": ["序章"], "回家": []},
-  "endings": ["回家"]
-}
+## 验证与授权
+
+```sh
+moon fmt --check && moon check && moon test && moon test --target js
+sh check-cli.sh
+# 完整验证还需要 Python 3、Node 24、npm、Google Chrome
+npm install --no-save --no-package-lock --ignore-scripts @dagrejs/graphlib@2.2.4 playwright-core@1.56.1
+sh scripts/verify.sh
 ```
 
-start 是入口。nodes 将唯一节点名映射到可选目标列表。endings 显式声明合法结局，结局必须没有出边。重复的 JSON 键会被拒绝。每次运行接收一个 JSON 字符串参数，大文件受系统命令行长度限制。
-
-| 诊断 | 含义 |
-| --- | --- |
-| DUPLICATE_END / DUPLICATE_CHOICE | 结局重复声明或同一节点重复指向相同目标 |
-| BAD_START | 入口未定义，仍检查选项和结局声明，跳过可达性分析 |
-| BROKEN_LINK | 选项指向不存在的节点 |
-| MISSING_END / END_HAS_CHOICES | 结局未定义或仍有选项 |
-| UNREACHABLE / UNREACHABLE_END | 从入口无法访问的节点或结局 |
-| DEAD_END | 可访问的空节点未声明为结局 |
-| NO_EXIT | 可访问且有选项，但不存在通往合法结局的路径 |
-
-返回码为 0 表示检查通过，1 表示发现剧情问题，2 表示参数或 JSON 不合法。可在构建流程中据此拦截有问题的剧情。
-
-## 原理与边界
-
-从合法结局反向遍历，标记至少能到达一个结局的节点。再从入口广度优先遍历，记录最短路径的前驱。NO_EXIT 会覆盖封闭循环及其无法脱离的上游路径。允许有出口的回环。检查只考虑静态选项，不执行道具、好感度或存档条件，也不保证所有玩法都会结束。
-
-## 开发说明
-
-本项目使用 OpenAI Codex 辅助实现与测试。示例为原创合成剧情。代码按 MIT 许可发布，见 LICENSE。
-
-## 编辑器集成
-
-`moon run . -- --json "$(cat examples/trap.json)"` 输出 JSON 字符串数组，成功时为 `[]`。退出码保持不变。
-
-`--paths` 为每个可达的合法结局打印一条最短通关路线，便于设计人工回归测试。路线不会影响退出码。
-
-`--stats` 统计可达节点占比、可达合法结局数，以及可达但无法通关的节点数。入口无效时不计算。
-
-`moon run . -- --dot "$(cat examples/fixed.json)" > story.dot` 导出通过检查的剧情图。入口为蓝色，结局为双圈。可选用 Graphviz 的 `dot -Tsvg story.dot -o story.svg` 渲染。检查失败时输出诊断，请先检查退出码。
-
-`--cycles` 在无法通关的可达分支上执行非递归深度优先遍历，遇到回边时打印实际循环路径。不会将上游节点列入循环，也不枚举所有简单环。
-
-## 端到端测试
-
-在仓库根目录运行 `sh check-cli.sh`。脚本用中文样例和非法输入验证各模式的输出及退出状态，任一断言失败立即退出。
+[验证记录](docs/evidence.md) 包含旧版对照、独立算法、合成模型、性能、错误注入、已知限制和复现步骤。[GitHub Actions](.github/workflows/verify.yml) 在推送和 PR 时运行。核心、前端与样例为本项目新增或延续的代码与数据，按 [MIT](LICENSE) 开源。OpenAI Codex 参与设计、实现、测试和文档。依赖来源及许可见验证记录。
