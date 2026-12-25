@@ -1,0 +1,64 @@
+*{box-sizing:border-box}
+:root{--ink:#192f2c;--green:#146557;--red:#b1432b;--line:#dbe2df;--soft:#637572}
+body{margin:0;background:#f5f6f3;color:var(--ink);font:14px/1.6 system-ui,"PingFang SC",sans-serif}
+.wrap{width:min(1210px,93%);margin:auto}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.right{margin-left:auto}
+header{background:white;border-bottom:1px solid var(--line);padding:15px 0}
+.brand{font-size:22px;letter-spacing:-.8px}
+.tag,.pill{background:#e6f1eb;color:var(--green);border-radius:5px;font:bold 12px/1.6 system-ui;padding:2px 8px}
+small,footer,.legend{font-size:12px;color:var(--soft)}
+header small,.legend{color:var(--green)}
+.head{margin:29px 0 22px}
+h1,h2,h3{margin:0;letter-spacing:-.5px}
+h1{font-size:28px;line-height:1.45}
+h2{font-size:17px}
+h3{font-size:14px;margin:18px 0 7px}
+.head span,#suite{color:var(--soft)}
+button,input,select{background:white;border:1px solid #cbd5d2;border-radius:8px;padding:9px 14px;font:inherit;line-height:1.4;color:inherit}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{border-color:var(--green);background:#f1f6f3}
+.primary{background:var(--green);color:white;border-color:var(--green)}
+.primary:hover{background:#0f493f}
+:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #db9f41;outline-offset:3px}
+section,#error{background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+#editor,#qa,#inspect,#error{padding:20px 23px}
+#editor,#error{margin-bottom:18px}
+textarea{width:100%;margin-top:15px;border-radius:9px;background:#122e2c;color:#e3f5ec;padding:16px;font:14px/1.6 ui-monospace,monospace;min-height:250px}
+input{width:105px}
+#overview{padding:16px 23px;margin-bottom:18px;background:#e6f3ec;border-color:#c1e0cf}
+#overview.bad,.bad,#error{background:#fdf0e9;border-color:#efd4c7;color:var(--red)}
+#overview.unknown,.unknown{background:#fcf2d9;border-color:#ecd39b;color:#795619}
+#overview strong{font-size:18px;display:block}
+#overview .metric{padding:0 22px;border-left:1px solid #192f2c26;font-size:13px}
+.metric b{font:600 23px/1.45 ui-monospace,monospace;display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(330px,1fr);gap:18px}
+.graph{display:flex;flex-direction:column}
+.bar,.legend{padding:16px 22px}
+#scroll{overflow:auto;background:radial-gradient(#d8e2dc .8px,transparent .9px) 0 0/17px 17px,#fbfcfa;flex:1;max-height:520px;border-block:1px solid var(--line);display:flex}
+#canvas{position:relative;margin:auto;flex:none}
+#canvas svg{position:absolute;inset:0}
+.node{position:absolute;width:136px;height:76px;border:1.5px solid #83ad9f;border-radius:12px;box-shadow:0 4px 8px #092f2610;color:var(--green);padding:9px;background:#fff}
+.node b,.node small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit}
+.node b{font-size:16px;margin-bottom:4px}
+.node.lost{color:var(--red);border-color:#d48774;background:#fff7f2}
+.node.dim{color:var(--soft);border-color:#bfc7c5}
+.node.active{outline:3px solid currentColor;outline-offset:3px}
+.red{color:var(--red)}
+.grey,.legend .right{color:var(--soft)}
+#inspect{min-height:417px;max-height:650px;overflow:auto;overflow-wrap:anywhere}
+#inspect select{max-width:100%;width:100%;margin-top:15px}
+#inspect .values{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.values span{background:#f1f4f2;border-radius:5px;padding:3px 9px;font-size:13px}
+#inspect p{margin:7px 0;padding:9px 12px;border-radius:7px;font-size:13px}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--soft)}
+.path button{padding:4px 9px;font-size:13px;color:var(--ink);overflow-wrap:anywhere;max-width:100%}
+#qa{margin:18px 0}
+#result:not(:empty){margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+footer{padding:0 4px 25px}
+details{margin-top:8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:920px){.grid{grid-template-columns:100%}.inputs{margin-left:0}#inspect{min-height:0}#overview .metric{padding:0 12px}.legend .right{display:none}}
+@media(max-width:620px){.wrap{width:94%}.head{margin:18px 0}.row{gap:8px}.inputs select{width:100%}#overview .right{margin:6px 0 0;width:100%}#overview .metric{padding:0 9px}#qa .row div{width:100%}#qa .right{margin:6px 0 0}#qa,#overview,#inspect,#editor{padding:14px}.brand{font-size:19px}small{font-size:11px}.legend{padding:10px}.bar{padding:12px}#scroll{max-height:460px}}

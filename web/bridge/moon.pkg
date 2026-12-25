@@ -1,0 +1,9 @@
+import {
+  "jakelihua/storycheck/engine",
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)

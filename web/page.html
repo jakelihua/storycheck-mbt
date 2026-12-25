@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StoryCheck · 剧情状态检查</title>
+<style>/* STYLE */</style>
+<header><div class="wrap row">
+  <svg width="35" height="35" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+    <rect width="36" height="36" rx="10" fill="#18584e"/>
+    <path d="M11 26V11m0 11c0-8 14-2 14-11" stroke="white" stroke-width="2.3"/>
+    <g fill="white"><circle cx="11" cy="26" r="3"/><circle cx="11" cy="10" r="3"/></g><circle cx="25" cy="10" r="3.5" fill="#edbe68"/>
+  </svg>
+  <b class="brand">StoryCheck</b><span class="tag">0.2</span>
+  <small class="right">●　MoonBit 本地运行</small>
+</div></header>
+<main class="wrap">
+  <div class="row head">
+    <div><h1>剧情状态检查</h1><span>找到玩家从哪一步开始，再也走不到结局。</span></div>
+    <div class="right row inputs">
+      <select aria-label="选择合成样例" id="preset"><option value="harbor">合成样例 · 潮门的钥匙</option><option value="trust">合成样例 · 渡口之约</option></select>
+      <button id="edit">编辑 JSON</button>
+      <button class="primary" id="repair">应用样例修复</button>
+    </div>
+  </div>
+  <section id="editor" hidden>
+    <div class="row"><b>剧情源文件</b><small>仅在本地解析，修改后点击重新检查</small>
+      <label class="right">状态上限 <input type="number" id="limit" value="10000" min="1" max="100000"></label>
+      <button id="load">导入 JSON</button><input hidden id="file" type="file" accept=".json,application/json">
+      <button class="primary" id="run">重新检查</button>
+    </div>
+    <textarea spellcheck="false" aria-label="剧情 JSON" id="source"></textarea>
+  </section>
+  <div id="error" role="alert" hidden></div>
+  <div id="output" hidden>
+    <section id="overview" class="row" role="status"></section>
+    <div class="grid">
+      <section class="graph">
+        <div class="bar row"><h2>剧情图</h2><small class="right" id="graphHint"></small></div>
+        <div id="scroll"><div id="canvas"></div></div>
+        <div class="row legend"><span>● 可通关</span><span class="red">● 含受困状态</span><span class="grey">● 未到达 / 未知</span><span class="right">虚线为受困后的路线</span></div>
+      </section>
+      <section id="inspect"></section>
+    </div>
+    <section id="qa">
+      <div class="row"><div><h2>回归测试</h2><span id="suite"></span></div>
+      <button class="right" id="renew">重建测试集</button><button id="save">下载测试集</button><button id="replay">回放测试</button></div>
+      <div id="result" role="status"></div>
+    </section>
+  </div>
+  <footer>每个可达状态只需存在一种通关方式。状态或选项预算耗尽时，结果为未知。
+    <details><summary>许可证与依赖</summary><pre><!-- LICENSE --></pre></details>
+  </footer>
+</main>
+<script type="module">
+import {analyze} from "data:text/javascript;base64,ENGINE_BASE64";
+const samples = /* SAMPLES */;
+/* APP */
+</script>
+</html>
