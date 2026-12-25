@@ -69,3 +69,7 @@ start 是入口。nodes 将唯一节点名映射到可选目标列表。endings 
 `moon run . -- --dot "$(cat examples/fixed.json)" > story.dot` 导出通过检查的剧情图。入口为蓝色，结局为双圈。可选用 Graphviz 的 `dot -Tsvg story.dot -o story.svg` 渲染。检查失败时输出诊断，请先检查退出码。
 
 `--cycles` 在无法通关的可达分支上执行非递归深度优先遍历，遇到回边时打印实际循环路径。不会将上游节点列入循环，也不枚举所有简单环。
+
+## 端到端测试
+
+在仓库根目录运行 `sh check-cli.sh`。脚本用中文样例和非法输入验证各模式的输出及退出状态，任一断言失败立即退出。
