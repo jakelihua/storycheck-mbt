@@ -65,7 +65,9 @@
 
 ## 作为 MoonBit 库使用
 
-在空的父目录中并排放置仓库（或解压后的模块包目录）和业务模块。在业务模块的 moon.mod 中声明 `import { "jakelihua/storycheck@0.3.0", }`，在调用方 moon.pkg 中声明 `import { "jakelihua/storycheck/engine", }`。在父目录执行 `moon work init ./storycheck-mbt ./consumer`。已有工作区可使用 `moon work use` 添加成员。
+从 [Mooncakes](https://mooncakes.io/docs/jakelihua/storycheck) 安装时，在业务模块中运行 `MOON_REGISTRY_API=1 moon add jakelihua/storycheck@0.3.0`。将 `"jakelihua/storycheck/engine"` 加入调用方 moon.pkg 的 import 列表即可，无需配置本地工作区。
+
+如需直接使用源码，在空的父目录中并排放置仓库（或解压后的模块包目录）和业务模块。在业务模块的 moon.mod 中声明 `import { "jakelihua/storycheck@0.3.0", }`，在调用方 moon.pkg 中声明 `import { "jakelihua/storycheck/engine", }`。在父目录执行 `moon work init ./storycheck-mbt ./consumer`。已有工作区可使用 `moon work use` 添加成员。
 
 ```moonbit
 pub fn checkpoints(raw : String) -> Int raise {

@@ -2,6 +2,12 @@
 
 本文记录可复现的工程结果。潮门、渡口、末班车与随机模型均为合成数据。另有一项独立的 [CC0 外部作品兼容性测试](twee.md)，运行时获取固定版本文本，原作与故障注入分开报告。没有真实用户采纳、外部团队复核或生产负载的结论。
 
+## 公开包安装验证
+
+[Mooncakes 0.3.0 版本信息](https://mooncakes.io/api/v0/manifest/jakelihua/storycheck@0.3.0)对应[源代码提交 4564a40](https://github.com/jakelihua/storycheck-mbt/tree/4564a40a2c62af05426df34fb9f729d6de0e4068)。首次发布验证时，注册表 SHA-256 与本地测试过的 ZIP 相符，安装后的 44 个文件与包内内容逐一匹配。
+
+运行 `python3 scripts/check-registry.py` 需要联网、MoonBit 和 Node.js。[脚本](../scripts/check-registry.py) 在独立临时目录核对注册表版本、许可及校验值，通过 moon add 获取指定版本，分别在 Wasm GC 和 JS 上测试同一扇门的两种背包状态。纯链接图通过，增加车票规则后检出 1 个受困状态、1 步反例并生成 4 个检查点。该验证由项目方执行，不代表第三方采用。
+
 ## 从旧版复现
 
 完整 Git 历史中保留了 [原始静态版本 46cfbfd](https://github.com/jakelihua/storycheck-mbt/tree/46cfbfdeb60cdf3de8557fba5800fd53affde2b9)。在仓库根目录、已安装 [README 所列工具](../README.md) 的环境中运行以下命令。需要 Git、完整历史与可用的 Chrome。

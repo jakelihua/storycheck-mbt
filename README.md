@@ -74,7 +74,17 @@ node scripts/story-file.mjs --replay examples/harbor-fixed.json _build/suite.jso
 node scripts/story-file.mjs --states examples/trust-fixed.json
 ```
 
-MoonBit 应用可通过本地 `moon.work` 引入 `jakelihua/storycheck/engine`。参见 [独立消费模块测试](scripts/integration.py) 和 [接入说明](docs/engine.md#作为-moonbit-库使用)。可从成功 CI 的 `storycheck-module` 构件取得本地模块包。解开外层构件，再把内层 ZIP 解压到单独目录作为工作区成员。该流程不依赖 Mooncakes 登录，不代表已在注册表上架。
+### 从 Mooncakes 安装
+
+[StoryCheck 0.3.0](https://mooncakes.io/docs/jakelihua/storycheck) 已按 MIT 发布。在使用方的 MoonBit 模块根目录执行以下命令。
+
+```sh
+MOON_REGISTRY_API=1 moon add jakelihua/storycheck@0.3.0
+```
+
+在调用方的 `moon.pkg` 导入 `"jakelihua/storycheck/engine"`，即可调用 `@engine.check`、`@engine.import_twee`、`@engine.generate` 和 `@engine.replay`。详见[接入说明](docs/engine.md#作为-moonbit-库使用)。
+
+在本仓库运行 `python3 scripts/check-registry.py` 可复现[线上版本安装验证](docs/evidence.md#公开包安装验证)。离线开发可用 `moon.work` 引入本地源码，或解压 CI 的 `storycheck-module` 构件及内层模块包。
 
 ## 验证与授权
 
