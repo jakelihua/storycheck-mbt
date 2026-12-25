@@ -202,6 +202,8 @@ fn main {
     }
     let limit : Int32 = if args.length() == required {
       10000
+    } else if args[required].contains_any(chars=".eE") {
+      0
     } else {
       @json.from_json(@json.parse(args[required])) catch {
         _ => 0

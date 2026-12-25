@@ -48,7 +48,7 @@ pub fn replay(
   tests : String,
   limit~ : Int32 = 10000,
 ) -> Replay raise {
-  let data = @json.parse(tests, reject_duplicate_keys=true)
+  let data = decode(tests)
   let suite : Suite = @json.from_json(data)
   fields(data, ["version", "checks"], "suite")
   guard data is Object(obj) && obj["checks"] is Array(entries) else {

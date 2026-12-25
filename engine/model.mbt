@@ -34,7 +34,7 @@ fn fields(
 
 ///|
 fn parse_model(raw : String) -> Model raise {
-  let data = @json.parse(raw, reject_duplicate_keys=true)
+  let data = decode(raw)
   fields(data, ["start", "nodes", "endings", "variables"], "$")
   let model : Model = @json.from_json(data)
   if !model.nodes.contains(model.start) {
@@ -138,4 +138,36 @@ fn advance(
     next[k] = (values[k] + v).clamp(min=lo, max=hi)
   }
   next
+}
+
+///|
+/// Check the original spelling before conversion to Int. A fractional literal
+/// can otherwise round to an integer (or underflow to zero) in binary64.
+fn integer_literals(v : Json) -> Unit raise {
+  match v {
+    Number(_, repr=Some(s)) =>
+      if s.contains_any(chars=".eE") {
+        fail("use integer literals only: " + s)
+      }
+    Object(obj) =>
+      for child in obj.values() {
+        integer_literals(child)
+      }
+    Array(items) =>
+      for child in items {
+        integer_literals(child)
+      }
+    _ => ()
+  }
+}
+
+///|
+fn decode(raw : String) -> Json raise {
+  let v = @json.parse(
+    raw,
+    reject_duplicate_keys=true,
+    preserve_number_repr=true,
+  )
+  integer_literals(v)
+  v
 }

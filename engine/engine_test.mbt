@@ -123,3 +123,88 @@ test "malformed replay parent never indexes an invalid position" {
     #|{"version":1,"checks":[{"parent":0,"via":"","node":"s","ending":false}]}
   assert_eq(@engine.run("--replay", fork, 99, bad).0, 2)
 }
+
+///|
+test "reject rounding, underflow and exponents before numeric conversion" {
+  for token in ["1e-400", "1.00000000000000001", "1E0", "0.0"] {
+    let raw =
+      $|{"start":"a","variables":{"x":[0,\{token},1]},"nodes":{"a":[]},"endings":["a"]}
+    assert_eq(@engine.run("--states", raw, 1, "").0, 2)
+  }
+  let bad =
+    #|{"version":1e0,"checks":[{"parent":-1,"via":"","node":"s","ending":false}]}
+  assert_eq(@engine.run("--replay", fork, 99, bad).0, 2)
+}
+
+///|
+test "invalid declarations and domains" {
+  for
+    raw in [
+      (
+        #|{"start":"b","nodes":{"a":[]},"variables":{},"endings":[]}
+      ),
+      (
+        #|{"start":"a","nodes":{"a":[]},"variables":{"v":[2,1,3]},"endings":[]}
+      ),
+      (
+        #|{"start":"a","nodes":{"a":[]},"variables":{},"endings":["a","a"]}
+      ),
+      (
+        #|{"start":"","nodes":{"":[]},"variables":{},"endings":[]}
+      ),
+      (
+        #|{"start":"a","nodes":{"a":[]},"variables":{},"endings":["x"]}
+      ),
+      (
+        #|{"start":"a","nodes":{"a":[{"id":"x","to":"a"}]},"variables":{},"endings":["a"]}
+      ),
+    ] {
+    assert_eq(@engine.run("--states", raw, 1, "").0, 2)
+  }
+  let vars : Map[String, (Int32, Int32, Int32)] = Map([])
+  for i in 0..<65 {
+    vars[i.to_string()] = (0, 0, 1)
+  }
+  let raw =
+    $|{"start":"a","nodes":{"a":[]},"variables":\{@json.to_json(vars).stringify()},"endings":[]}
+  assert_eq(@engine.run("--states", raw, 1, "").0, 2)
+}
+
+///|
+test "removed action, broken prefix and changed destination fail independently" {
+  let original =
+    #|{"start":"s","nodes":{"s":[{"id":"a","to":"m"}],"m":[{"id":"b","to":"z"}],"z":[]},"variables":{},"endings":["z"]}
+  let removed =
+    #|{"start":"s","nodes":{"s":[]},"variables":{},"endings":[]}
+  let changed =
+    #|{"start":"s","nodes":{"s":[{"id":"a","to":"z"}],"z":[]},"variables":{},"endings":["z"]}
+  let (code, suite) = @engine.run("--generate", original, 3, "")
+  assert_eq(code, 0)
+  assert_eq(@engine.run("--replay", original, 3, suite).0, 0)
+  assert_eq(@engine.replay(removed, suite).failures, [
+    (0, "DEAD_END"),
+    (1, "CHOICE_UNAVAILABLE"),
+    (2, "BROKEN_PREFIX"),
+  ])
+  assert_eq(@engine.replay(changed, suite).failures, [
+    (1, "NODE_CHANGED"),
+    (2, "BROKEN_PREFIX"),
+  ])
+  assert_eq(
+    @engine.run("--replay", original, 3, "{\"version\":1,\"checks\":[]}").0,
+    2,
+  )
+  assert_eq(@engine.run("--bad", original, 3, "").0, 2)
+}
+
+///|
+test "incomplete reports cannot become suites" {
+  let partial = @engine.check(fork, limit=1)
+  let rejected = try {
+    ignore(@engine.generate(partial))
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(rejected)
+}

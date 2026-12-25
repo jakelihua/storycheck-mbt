@@ -41,8 +41,9 @@ check 3 '"status":"UNKNOWN"' --generate "$story" 2
 check 3 '"status":"UNKNOWN"' --replay "$story" "$suite" 2
 check 2 INVALID --states "$story" -1
 check 2 INVALID --states "$story" bad
+check 2 INVALID --states "$story" 1.00000000000000001
 check 2 INVALID --states "$good"
 check 2 INVALID --replay "$story" '{}'
 check 1 '"outcome":"DEAD_END"' --states "$(cat examples/trust.json)"
 check 0 '"status":"OK"' --states "$(cat examples/trust-fixed.json)"
-echo '14 stateful CLI checks passed'
+echo '15 stateful CLI checks passed'
