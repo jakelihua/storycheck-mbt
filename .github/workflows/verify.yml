@@ -26,6 +26,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/static"
           git archive 46cfbfdeb60cdf3de8557fba5800fd53affde2b9 | tar x -C "$RUNNER_TEMP/static"
           STATIC_DIR="$RUNNER_TEMP/static" sh scripts/verify.sh
+      - name: Verify the pinned CC0 Twee case and two injected faults
+        run: python3 scripts/case-study.py
+      - name: Preserve the exact module tested by an independent consumer
+        uses: actions/upload-artifact@v4
+        with:
+          name: storycheck-module
+          path: _build/publish/jakelihua-storycheck-0.3.0.zip
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: storycheck-offline
@@ -33,4 +41,5 @@ jobs:
             _build/storycheck.html
             _build/initial.png
             _build/mobile.png
+            _build/twee.png
           if-no-files-found: error

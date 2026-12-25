@@ -65,7 +65,7 @@
 
 ## 作为 MoonBit 库使用
 
-在空的父目录中并排放置仓库和业务模块。在业务模块的 moon.mod 中声明 `import { "jakelihua/storycheck@0.2.0", }`，在调用方 moon.pkg 中声明 `import { "jakelihua/storycheck/engine", }`。在父目录执行 `moon work init ./storycheck-mbt ./consumer`。已有工作区可使用 `moon work use` 添加成员。
+在空的父目录中并排放置仓库（或解压后的模块包目录）和业务模块。在业务模块的 moon.mod 中声明 `import { "jakelihua/storycheck@0.3.0", }`，在调用方 moon.pkg 中声明 `import { "jakelihua/storycheck/engine", }`。在父目录执行 `moon work init ./storycheck-mbt ./consumer`。已有工作区可使用 `moon work use` 添加成员。
 
 ```moonbit
 pub fn checkpoints(raw : String) -> Int raise {
@@ -77,4 +77,4 @@ pub fn checkpoints(raw : String) -> Int raise {
 }
 ```
 
-`@engine.replay(raw, suite_json, limit=10000)` 返回 Replay。`@engine.run(mode, raw, limit, tests)` 将错误和报告统一转换成退出码和 JSON 字符串。完整接口见 [mbti](../engine/pkg.generated.mbti)。[集成测试](../scripts/integration.py) 在临时工作区中编译独立模块，并执行文件模式的长路线回放。
+`@engine.replay(raw, suite_json, limit=10000)` 返回 Replay。`@engine.run(mode, raw, limit, tests)` 将错误和报告统一转换成退出码和 JSON 字符串。完整接口见 [mbti](../engine/pkg.generated.mbti)。[集成测试](../scripts/integration.py) 使用 moon package 生成的 ZIP，确认包内文件受 Git 管理且字节与源码一致。它解压后运行包内测试，在临时工作区用另一模块导入解压后的库，在 Wasm GC 与 JS 后端分别调用 import_twee、check 和 generate，并另行执行文件模式的长路线回放。

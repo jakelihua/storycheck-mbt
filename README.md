@@ -1,4 +1,4 @@
-# StoryCheck
+# StoryCheck 0.3.0
 
 [![Verify StoryCheck](https://github.com/jakelihua/storycheck-mbt/actions/workflows/verify.yml/badge.svg)](https://github.com/jakelihua/storycheck-mbt/actions/workflows/verify.yml)
 
@@ -6,7 +6,7 @@
 
 StoryCheck 用 MoonBit 检查每个可达的「节点 + 变量值」能否到达某个结局，给出**最短受困路径**，生成能在修复后回放的测试。适合在互动叙事、任务流程和对话编辑器导出 JSON 后使用。核心只依赖 MoonBit 标准库，剧情在本地处理。
 
-[格式与算法](docs/engine.md) · [验证记录与技术复盘](docs/evidence.md) · [旧版命令](docs/static.md) · [公开库接口](engine/pkg.generated.mbti)
+[Twine 导入与外部案例](docs/twee.md) · [格式与算法](docs/engine.md) · [验证记录与技术复盘](docs/evidence.md) · [旧版命令](docs/static.md) · [公开库接口](engine/pkg.generated.mbti)
 
 ## 两分钟演示
 
@@ -21,6 +21,20 @@ sh scripts/build-web.sh
 2. 点「回放测试」，7 个检查点有 2 个失败。点「应用样例修复」给近路加上钥匙，再回放，原 7 个检查点全部通过。修复后总状态数从 7 增至 8，页面同时检查新状态。
 3. 换到「渡口之约」，修复方式是限制低信任时立约。死路消失，但旧测试会提示选项不再可用。确认这是预期设计后再点「重建测试集」。
 4. 打开「编辑 JSON」，导入文件或直接修改。编辑保留首次测试集，导入开启新比较。将状态上限改成 2 重新检查，观察未知结果。所有内置剧情均为原创合成样例。
+
+## 从 Twine 定位到原文
+
+选择「Twee 合成样例 · 末班车」，点「来路 · 第 8 行」可看到抄近路的选项，点「出路 · 第 14 行」则选中验票链接。右侧的独立规则文件为这条边添加了车票条件。应用样例修复后回放，确认原来的路径还可执行。
+
+导入自己的作品时，点「编辑 / 导入」→「导入剧情」，选择 .tw 或 .twee 纯文本。用 `[ending]` 标签标注结局，或导入含 endings 数组的 JSON 规则。可下载转换后的 StoryCheck JSON 供其他工具使用。只检查静态链接和附加规则，不执行宏和脚本。
+
+```sh
+moon run . -- --twee-check "$(cat examples/checkpoint.twee)"  # 只看连线可通关
+moon run . -- --twee-check "$(cat examples/checkpoint.twee)" "$(cat examples/checkpoint.rules.json)"  # 退出 1
+python3 scripts/case-study.py  # 另需 curl、Node 24、网络，下载固定版本的 CC0 文本
+```
+
+[外部作品验证](docs/twee.md#外部案例与两个故障对照)使用 Histoire de couloirs。原始文本的链接图在指定结局后检查通过。另在临时副本分别注入断链、自环，两处都能被定位。第三方原文未打包。
 
 ## 在终端复现
 
@@ -60,7 +74,7 @@ node scripts/story-file.mjs --replay examples/harbor-fixed.json _build/suite.jso
 node scripts/story-file.mjs --states examples/trust-fixed.json
 ```
 
-MoonBit 应用可通过本地 `moon.work` 引入 `jakelihua/storycheck/engine`。参见 [独立消费模块测试](scripts/integration.py) 和 [接入说明](docs/engine.md#作为-moonbit-库使用)。本仓库没有向 Mooncakes 发布包。
+MoonBit 应用可通过本地 `moon.work` 引入 `jakelihua/storycheck/engine`。参见 [独立消费模块测试](scripts/integration.py) 和 [接入说明](docs/engine.md#作为-moonbit-库使用)。可从成功 CI 的 `storycheck-module` 构件取得本地模块包。解开外层构件，再把内层 ZIP 解压到单独目录作为工作区成员。该流程不依赖 Mooncakes 登录，不代表已在注册表上架。
 
 ## 验证与授权
 
@@ -72,4 +86,4 @@ npm install --no-save --no-package-lock --ignore-scripts @dagrejs/graphlib@2.2.4
 sh scripts/verify.sh
 ```
 
-[验证记录](docs/evidence.md) 包含旧版对照、独立算法、合成模型、性能、错误注入、已知限制和复现步骤。[GitHub Actions](.github/workflows/verify.yml) 在推送和 PR 时运行。核心、前端与样例为本项目新增或延续的代码与数据，按 [MIT](LICENSE) 开源。OpenAI Codex 参与设计、实现、测试和文档。依赖来源及许可见验证记录。
+[验证记录](docs/evidence.md) 包含旧版对照、独立算法、合成模型、性能、错误注入、已知限制和复现步骤。[GitHub Actions](.github/workflows/verify.yml) 在推送和 PR 时运行，还会执行独立的外部案例检查，保存离线演示和经验证的模块包。核心、前端与样例为本项目新增或延续的代码与数据，按 [MIT](LICENSE) 开源。OpenAI Codex 参与设计、实现、测试和文档。依赖来源及许可见验证记录。

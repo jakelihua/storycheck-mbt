@@ -114,3 +114,17 @@ test "passive markup is noted and excluded from the extracted model" {
   assert_true(p.notices.contains("HTML_NOT_EVALUATED"))
   assert_false(p.model.stringify().contains("private-image"))
 }
+
+///|
+test "bad section metadata and incomplete bindings cannot create a usable projection" {
+  for
+    src in [
+      "preamble\n:: Start", ":: Start {oops}", ":: [ending]", ":: StoryData\n{\n:: Start",
+      ":: StoryData\ntrue\n:: Start",
+    ] {
+    assert_eq(@engine.run("--twee", src, 10, "").0, 2)
+  }
+  let missing =
+    #|{"rules":[{"from":"Start","id":"finish"}]}
+  assert_eq(@engine.run("--twee", ":: Start", 1, missing).0, 2)
+}

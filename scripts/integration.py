@@ -2,17 +2,37 @@
 import json
 import subprocess
 import tempfile
+import zipfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory(dir=root/'_build') as temp:
     work = Path(temp)
+    # Treat the distributable as the dependency. The checkout is not a workspace member.
+    subprocess.run(['moon','package'],cwd=root,check=True)
+    archive = root/'_build/publish/jakelihua-storycheck-0.3.0.zip'
+    lib = work/'library'
+    tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=root).decode().split('\0'))
+    with zipfile.ZipFile(archive) as package:
+        files = set(package.namelist())
+        required = {'moon.mod','moon.pkg','README.md','LICENSE','engine/twee.mbt',
+                    'engine/pkg.generated.mbti','examples/checkpoint.twee','web/bridge/moon.pkg'}
+        if not required <= files or len(files) != len(package.namelist()):
+            raise ValueError('Incomplete or ambiguous module archive')
+        for name in files:
+            if name not in tracked or Path(name).is_absolute() or '..' in Path(name).parts:
+                raise ValueError('Unexpected file in package: '+name)
+            if (root/name).read_bytes() != package.read(name):
+                raise ValueError('Package differs from source: '+name)
+        package.extractall(lib)
+        print('Validated package contents:',len(files),'files')
+    subprocess.run(['moon','test'],cwd=lib,check=True)
     app = work/'consumer'
     app.mkdir()
     (app/'moon.mod').write_text('''name = "example/qa"
 version = "0.1.0"
 import {
-  "jakelihua/storycheck@0.2.0",
+  "jakelihua/storycheck@0.3.0",
 }
 ''')
     (app/'moon.pkg').write_text('''import {
@@ -21,20 +41,24 @@ import {
 ''')
     (app/'demo.mbt').write_text('''///|
 pub fn smoke(raw : String) -> Int raise {
-  let report = @engine.check(raw, limit=100)
+  let projection = @engine.import_twee(raw)
+  let report = @engine.check(projection.model.stringify(), limit=100)
   @engine.generate(report).checks.length()
 }
 ''')
     (app/'demo_wbtest.mbt').write_text('''///|
 test "public API across modules" {
   let story =
-    #|{"start":"s","variables":{},"nodes":{"s":[]},"endings":["s"]}
-  assert_eq(smoke(story), 1)
+    #|:: Start
+    #|[[finish->Home]]
+    #|:: Home [ending]
+  assert_eq(smoke(story), 2)
 }
 ''')
-    members = json.dumps([str(app),str(root)])
+    members = json.dumps([str(app),str(lib)])
     (work/'moon.work').write_text('members = '+members+'\n')
-    subprocess.run(['moon','test',str(app)],cwd=work,check=True)
+    for target in ('wasm-gc','js'):
+        subprocess.run(['moon','test',str(app),'--target',target],cwd=work,check=True)
 
     def invoke(code,*args):
         result = subprocess.run(['node',root/'scripts/story-file.mjs',*args],
@@ -42,6 +66,13 @@ test "public API across modules" {
         assert result.returncode == code, result.stderr + result.stdout[:200]
         return json.loads(result.stdout)
 
+    source = lib/'examples/checkpoint.twee'
+    overlay = lib/'examples/checkpoint.rules.json'
+    assert invoke(0,'--twee',source)['leaves']==['站台']
+    assert invoke(0,'--twee-check',source)['report']['trapped']==0
+    assert invoke(1,'--twee-check',source,overlay)['report']['trapped']==1
+    (work/'empty.json').write_text('')
+    assert invoke(2,'--twee-check',source,'empty.json')['status']=='INVALID'
     counter = {'start':'a','variables':{'x':[0,0,4999]},'endings':['z'],
                'nodes':{'a':[{'id':'step','to':'a','add':{'x':1}},
                              {'id':'exit','to':'z','when':[['x','==',4999]]}], 'z':[]}}
