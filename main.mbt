@@ -126,6 +126,19 @@ fn analyze(
       "REACHABLE \{queue.length()}/\{total} ENDINGS \{wins} TRAPPED \{trapped}",
     )
   }
+  if mode == "--dot" && issues.is_empty() {
+    details.push("digraph story {")
+    for id, choices in s.nodes {
+      let key = Json::string(id).stringify()
+      let shape = if declared.contains(id) { "doublecircle" } else { "box" }
+      let color = if id == s.start { "blue" } else { "black" }
+      details.push("  " + key + " [shape=" + shape + ",color=" + color + "];")
+      for dest in choices {
+        details.push("  " + key + " -> " + Json::string(dest).stringify() + ";")
+      }
+    }
+    details.push("}")
+  }
   issues
 }
 
@@ -140,8 +153,14 @@ fn main {
   let mode = if args.length() == 3 { args[1] } else { "" }
   let json = mode == "--json"
   let details : Array[String] = []
-  if args.length() != 2 && !json && mode != "--stats" && mode != "--paths" {
-    println("Usage: moon run . -- [--json|--stats|--paths] '<story JSON>'")
+  if args.length() != 2 &&
+    !json &&
+    mode != "--stats" &&
+    mode != "--dot" &&
+    mode != "--paths" {
+    println(
+      "Usage: moon run . -- [--json|--stats|--dot|--paths] '<story JSON>'",
+    )
     @env.exit(2)
   }
   let report = analyze(args[args.length() - 1], mode~, details~) catch {
@@ -160,7 +179,9 @@ fn main {
       @env.exit(1)
     }
   } else if report.is_empty() {
-    println("OK")
+    if mode != "--dot" {
+      println("OK")
+    }
   } else {
     for line in report {
       println(line)

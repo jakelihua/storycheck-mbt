@@ -117,3 +117,17 @@ test "measure partial coverage" {
   )
   assert_eq(details, ["REACHABLE 3/4 ENDINGS 1 TRAPPED 1"])
 }
+
+///|
+test "graphviz quoting and terminal marker" {
+  let details = []
+  let _ = analyze(
+    "{\"start\":\"a\",\"nodes\":{\"a\":[\"b\"],\"b\":[]},\"endings\":[\"b\"]}",
+    mode="--dot",
+    details~,
+  )
+  assert_eq(details, [
+    "digraph story {", "  \"a\" [shape=box,color=blue];", "  \"a\" -> \"b\";", "  \"b\" [shape=doublecircle,color=black];",
+    "}",
+  ])
+}

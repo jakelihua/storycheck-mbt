@@ -65,3 +65,5 @@ start 是入口。nodes 将唯一节点名映射到可选目标列表。endings 
 `--paths` 为每个可达的合法结局打印一条最短通关路线，便于设计人工回归测试。路线不会影响退出码。
 
 `--stats` 统计可达节点占比、可达合法结局数，以及可达但无法通关的节点数。入口无效时不计算。
+
+`moon run . -- --dot "$(cat examples/fixed.json)" > story.dot` 导出通过检查的剧情图。入口为蓝色，结局为双圈。可选用 Graphviz 的 `dot -Tsvg story.dot -o story.svg` 渲染。检查失败时输出诊断，请先检查退出码。
