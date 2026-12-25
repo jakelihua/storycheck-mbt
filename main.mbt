@@ -191,6 +191,35 @@ fn report_json(report : Array[String]) -> String {
 ///|
 fn main {
   let args = @env.args()
+  if args.length() >= 2 &&
+    ["--states", "--generate", "--replay"].contains(args[1]) {
+    let required = if args[1] == "--replay" { 4 } else { 3 }
+    if args.length() != required && args.length() != required + 1 {
+      println(
+        "Usage: --states|--generate STORY [LIMIT] or --replay STORY SUITE [LIMIT]",
+      )
+      @env.exit(2)
+    }
+    let limit : Int32 = if args.length() == required {
+      10000
+    } else {
+      @json.from_json(@json.parse(args[required])) catch {
+        _ => 0
+      }
+    }
+    let (code, output) = @engine.run(
+      args[1],
+      args[2],
+      limit,
+      if required == 4 {
+        args[3]
+      } else {
+        ""
+      },
+    )
+    println(output)
+    @env.exit(code)
+  }
   let mode = if args.length() == 3 { args[1] } else { "" }
   let json = mode == "--json"
   let details : Array[String] = []

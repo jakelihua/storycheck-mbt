@@ -1,0 +1,66 @@
+// Generated file, DON'T EDIT IT
+package "jakelihua/storycheck/engine"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn check(String, limit? : Int32) -> Report raise
+
+pub fn generate(Report) -> Suite raise
+
+pub fn replay(String, String, limit? : Int32) -> Replay raise
+
+pub fn run(String, String, Int32, String) -> (Int32, String)
+
+// Errors
+
+// Types and methods
+#derive(@json.FromJson, @json.ToJson)
+pub struct Checkpoint {
+  parent : Int32
+  via : String
+  node : String
+  ending : Bool
+}
+
+#derive(@json.ToJson)
+pub struct Replay {
+  status : String
+  checked : Int32
+  failures : Array[(Int32, String)]
+}
+
+#derive(@json.ToJson)
+pub struct Report {
+  status : String
+  limit : Int32
+  reason : String
+  states : Array[State]
+  transitions : Int32
+  trapped : Int32
+  unseen : Array[String]
+  witness : Array[Int32]
+  continuation : Array[(String, Int32)]
+}
+
+#derive(@json.ToJson)
+pub struct State {
+  node : String
+  values : Map[String, Int32]
+  parent : Int32
+  via : String
+  outcome : String
+  blocked : Array[String]
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub struct Suite {
+  version : Int32
+  checks : Array[Checkpoint]
+}
+
+// Type aliases
+
+// Traits
