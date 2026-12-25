@@ -69,3 +69,13 @@ test "shortest route" {
   )
   assert_eq(report, ["NO_EXIT a -> b", "DEAD_END a -> c"])
 }
+
+///|
+test "duplicate declarations" {
+  assert_eq(
+    analyze(
+      "{\"start\":\"a\",\"nodes\":{\"a\":[\"b\",\"b\"],\"b\":[]},\"endings\":[\"b\",\"b\"]}",
+    ),
+    ["DUPLICATE_END b", "DUPLICATE_CHOICE a -> b"],
+  )
+}

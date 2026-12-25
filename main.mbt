@@ -19,7 +19,13 @@ fn analyze(raw : String) -> Array[String] raise {
   }
   let good : Map[String, Bool] = Map([])
   let back : Array[String] = []
+  let declared : Map[String, Bool] = Map([])
   for e in s.endings {
+    if declared.contains(e) {
+      issues.push("DUPLICATE_END " + e)
+      continue
+    }
+    declared[e] = true
     if !s.nodes.contains(e) {
       issues.push("MISSING_END " + e)
     } else if s.nodes[e].length() > 0 {
@@ -30,7 +36,13 @@ fn analyze(raw : String) -> Array[String] raise {
     }
   }
   for id, choices in s.nodes {
+    let seen : Map[String, Bool] = Map([])
     for dest in choices {
+      if seen.contains(dest) {
+        issues.push("DUPLICATE_CHOICE " + id + " -> " + dest)
+        continue
+      }
+      seen[dest] = true
       if rev.contains(dest) {
         rev[dest].push(id)
       } else {
@@ -63,7 +75,7 @@ fn analyze(raw : String) -> Array[String] raise {
   for id, choices in s.nodes {
     if !parent.contains(id) {
       issues.push(
-        (if s.endings.contains(id) {
+        (if declared.contains(id) {
           "UNREACHABLE_END "
         } else {
           "UNREACHABLE "
