@@ -7,7 +7,11 @@ struct Story {
 }
 
 ///|
-fn analyze(raw : String) -> Array[String] raise {
+fn analyze(
+  raw : String,
+  mode~ : String = "",
+  details~ : Array[String] = [],
+) -> Array[String] raise {
   let s : Story = @json.from_json(@json.parse(raw, reject_duplicate_keys=true))
   let issues : Array[String] = []
   let rev : Map[String, Array[String]] = Map([])
@@ -85,7 +89,8 @@ fn analyze(raw : String) -> Array[String] raise {
         }) +
         id,
       )
-    } else if !good.contains(id) {
+    } else if !good.contains(id) ||
+      (mode == "--paths" && declared.contains(id) && choices.is_empty()) {
       let mut cursor = id
       let route = [id]
       while cursor != s.start {
@@ -93,6 +98,10 @@ fn analyze(raw : String) -> Array[String] raise {
         route.push(cursor)
       }
       route.rev_in_place()
+      if good.contains(id) {
+        details.push("ENDING " + route.join(" -> "))
+        continue
+      }
       issues.push(
         (if choices.is_empty() { "DEAD_END " } else { "NO_EXIT " }) +
         route.join(" -> "),
@@ -110,17 +119,22 @@ fn report_json(report : Array[String]) -> String {
 ///|
 fn main {
   let args = @env.args()
-  let json = args.length() == 3 && args[1] == "--json"
-  if args.length() != 2 && !json {
-    println("Usage: moon run . -- [--json] '<story JSON>'")
+  let mode = if args.length() == 3 { args[1] } else { "" }
+  let json = mode == "--json"
+  let details : Array[String] = []
+  if args.length() != 2 && !json && mode != "--paths" {
+    println("Usage: moon run . -- [--json|--paths] '<story JSON>'")
     @env.exit(2)
   }
-  let report = analyze(args[args.length() - 1]) catch {
+  let report = analyze(args[args.length() - 1], mode~, details~) catch {
     err => {
       let msg = "INVALID_JSON " + err.to_string()
       println(if json { report_json([msg]) } else { msg })
       @env.exit(2)
     }
+  }
+  for detail in details {
+    println(detail)
   }
   if json {
     println(report_json(report))

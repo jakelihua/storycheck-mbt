@@ -61,3 +61,5 @@ start 是入口。nodes 将唯一节点名映射到可选目标列表。endings 
 ## 编辑器集成
 
 `moon run . -- --json "$(cat examples/trap.json)"` 输出 JSON 字符串数组，成功时为 `[]`。退出码保持不变。
+
+`--paths` 为每个可达的合法结局打印一条最短通关路线，便于设计人工回归测试。路线不会影响退出码。

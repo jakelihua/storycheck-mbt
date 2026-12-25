@@ -94,3 +94,15 @@ test "round trip escaped diagnostics" {
   let parsed : Array[String] = @json.from_json(@json.parse(report_json(lines)))
   assert_eq(lines, parsed)
 }
+
+///|
+test "shortest playable ending" {
+  let details = []
+  let issues = analyze(
+    "{\"start\":\"a\",\"nodes\":{\"a\":[\"b\",\"z\"],\"b\":[\"z\"],\"z\":[]},\"endings\":[\"z\"]}",
+    mode="--paths",
+    details~,
+  )
+  assert_eq(issues, [])
+  assert_eq(details, ["ENDING a -> z"])
+}
