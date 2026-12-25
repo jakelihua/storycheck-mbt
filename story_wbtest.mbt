@@ -79,3 +79,11 @@ test "duplicate declarations" {
     ["DUPLICATE_END b", "DUPLICATE_CHOICE a -> b"],
   )
 }
+
+///|
+test "structural errors without entry" {
+  assert_eq(
+    analyze("{\"start\":\"x\",\"nodes\":{\"a\":[\"z\"]},\"endings\":[\"y\"]}"),
+    ["BAD_START x", "MISSING_END y", "BROKEN_LINK a -> z"],
+  )
+}

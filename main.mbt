@@ -15,7 +15,7 @@ fn analyze(raw : String) -> Array[String] raise {
     rev[id] = []
   }
   if !s.nodes.contains(s.start) {
-    return ["BAD_START " + s.start]
+    issues.push("BAD_START " + s.start)
   }
   let good : Map[String, Bool] = Map([])
   let back : Array[String] = []
@@ -49,6 +49,9 @@ fn analyze(raw : String) -> Array[String] raise {
         issues.push("BROKEN_LINK " + id + " -> " + dest)
       }
     }
+  }
+  if !s.nodes.contains(s.start) {
+    return issues
   }
   // Reverse reachability marks every node with at least one valid exit.
   for i = 0; i < back.length(); i = i + 1 {

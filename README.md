@@ -41,7 +41,7 @@ start 是入口。nodes 将唯一节点名映射到可选目标列表。endings 
 | 诊断 | 含义 |
 | --- | --- |
 | DUPLICATE_END / DUPLICATE_CHOICE | 结局重复声明或同一节点重复指向相同目标 |
-| BAD_START | 入口未定义，停止后续分析 |
+| BAD_START | 入口未定义，仍检查选项和结局声明，跳过可达性分析 |
 | BROKEN_LINK | 选项指向不存在的节点 |
 | MISSING_END / END_HAS_CHOICES | 结局未定义或仍有选项 |
 | UNREACHABLE / UNREACHABLE_END | 从入口无法访问的节点或结局 |
