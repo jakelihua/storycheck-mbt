@@ -1,4 +1,6 @@
 """Opt-in reproducibility check on CC0 Twee text. No third-party code executed."""
+import argparse
+import base64
 import hashlib
 import json
 import subprocess
@@ -7,7 +9,10 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 revision = '9a1820c1030a322924d144225b48ba9969d307c2'
-base = 'https://raw.githubusercontent.com/lightlogic/twine-stories/' + revision + '/'
+repo = 'lightlogic/twine-stories'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--api-first',action='store_true',help='Prefer GitHub Contents to the raw CDN')
+args = parser.parse_args()
 inputs = {
     'LICENSE':'a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499',
     'README.md':'542b09e678998299319b2bd779074c77e246d3d30340cd516e2755e9b06ea750',
@@ -18,12 +23,31 @@ subprocess.run(['moon','build','--target','js','--release','web/bridge'],cwd=roo
 with tempfile.TemporaryDirectory(dir=root/'_build') as temp:
     folder = Path(temp)
     def fetch(name, expected):
-        file = folder/Path(name).name
-        subprocess.run(['curl','--proto','=https','-fsS','--retry','3','--max-time','30',
-                        base+name,'-o',str(file)],check=True)
-        if hashlib.sha256(file.read_bytes()).hexdigest()!=expected:
-            raise ValueError('Digest mismatch: '+name)
-        return file.read_text(encoding='utf8')
+        # Two transports, one immutable source and the same mandatory digest.
+        endpoints = [
+            ('raw', f'https://raw.githubusercontent.com/{repo}/{revision}/{name}'),
+            ('api', f'https://api.github.com/repos/{repo}/contents/{name}?ref={revision}'),
+        ]
+        if args.api_first:
+            endpoints.reverse()
+        for method, url in endpoints:
+            result = subprocess.run(['curl','--proto','=https','-fsS','--retry','2',
+                                     '--connect-timeout','8','--max-time','25',
+                                     '--max-filesize','262144',url],capture_output=True)
+            if result.returncode:
+                print(f'{name}: {method} download failed (curl {result.returncode})',flush=True)
+                continue
+            content = result.stdout
+            if method == 'api':
+                response = json.loads(content)
+                if response.get('encoding') != 'base64' or response.get('path') != name:
+                    raise ValueError('Unexpected GitHub Contents response: '+name)
+                content = base64.b64decode(response['content'])
+            if hashlib.sha256(content).hexdigest()!=expected:
+                raise ValueError(f'Digest mismatch for {name} via {method}')
+            print(f'{name}: verified via {method}',flush=True)
+            return content.decode('utf8')
+        raise RuntimeError('Neither GitHub endpoint returned '+name)
 
     license_text, readme, meta, chapter = [fetch(k,v) for k,v in inputs.items()]
     assert 'CC0 1.0 Universal' in readme and 'CC0' in license_text
