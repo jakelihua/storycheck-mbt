@@ -47,3 +47,14 @@ check 2 INVALID --replay "$story" '{}'
 check 1 '"outcome":"DEAD_END"' --states "$(cat examples/trust.json)"
 check 0 '"status":"OK"' --states "$(cat examples/trust-fixed.json)"
 echo '15 stateful CLI checks passed'
+
+twee=$(cat examples/checkpoint.twee)
+rules=$(cat examples/checkpoint.rules.json)
+check 0 '"leaves":["站台"]' --twee "$twee"
+check 0 '"status":"OK"' --twee-check "$twee"
+check 1 '"witness":[0,1]' --twee-check "$twee" "$rules"
+check 2 'NO_DECLARED_ENDINGS' --twee-check ':: Start'
+check 2 'line 2: broken link' --twee ':: Start
+[[missing]]'
+check 2 'Usage:' --twee
+echo '6 Twee CLI checks passed'

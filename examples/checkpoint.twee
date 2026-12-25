@@ -1,0 +1,17 @@
+:: StoryTitle
+末班车
+
+:: StoryData
+{"format":"SugarCube","format-version":"2.37.3","ifid":"39C219AD-B279-4C3D-8B18-20FF42D5C877","start":"站厅"}
+
+:: 站厅 {"position":"100,100"}
+[[抄近路->闸机]]，或者[[去售票处|窗口]]。
+
+:: 窗口
+[[闸机<-买票]]
+
+:: 闸机
+[[验票->站台]]
+
+:: 站台 [ending]
+赶上了末班车。

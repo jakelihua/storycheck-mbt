@@ -7,6 +7,25 @@ pub fn run(
   tests : String,
 ) -> (Int32, String) {
   try {
+    if mode == "--twee" || mode == "--twee-check" {
+      let projection = import_twee(
+        raw,
+        overlay=if tests == "" { "{}" } else { tests },
+      )
+      if mode == "--twee" {
+        return (0, @json.to_json(projection).stringify())
+      }
+      if projection.notices.contains("NO_DECLARED_ENDINGS") {
+        fail("NO_DECLARED_ENDINGS: tag an ending or supply an endings array")
+      }
+      let result = check(projection.model.stringify(), limit~)
+      let output : Json = {
+        "status": Json::string(result.status),
+        "projection": @json.to_json(projection),
+        "report": @json.to_json(result),
+      }
+      return (status_code(result.status), output.stringify())
+    }
     let (status, data) = if mode == "--replay" {
       let result = replay(raw, tests, limit~)
       (result.status, @json.to_json(result))
@@ -20,14 +39,7 @@ pub fn run(
         fail("unknown mode")
       }
     }
-    (
-      match status {
-        "OK" => 0
-        "ISSUES" => 1
-        _ => 3
-      },
-      data.stringify(),
-    )
+    (status_code(status), data.stringify())
   } catch {
     err => {
       let msg : Json = {
@@ -36,5 +48,14 @@ pub fn run(
       }
       (2, msg.stringify())
     }
+  }
+}
+
+///|
+fn status_code(status : String) -> Int32 {
+  match status {
+    "OK" => 0
+    "ISSUES" => 1
+    _ => 3
   }
 }

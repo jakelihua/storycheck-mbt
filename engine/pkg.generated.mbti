@@ -10,6 +10,8 @@ pub fn check(String, limit? : Int32) -> Report raise
 
 pub fn generate(Report) -> Suite raise
 
+pub fn import_twee(String, overlay? : String) -> Projection raise
+
 pub fn replay(String, String, limit? : Int32) -> Replay raise
 
 pub fn run(String, String, Int32, String) -> (Int32, String)
@@ -23,6 +25,23 @@ pub struct Checkpoint {
   via : String
   node : String
   ending : Bool
+}
+
+#derive(@json.ToJson)
+pub struct LinkSite {
+  passage : String
+  id : String
+  to : String
+  line : Int32
+}
+
+#derive(@json.ToJson)
+pub struct Projection {
+  model : @json.Json
+  lines : Map[String, Int32]
+  links : Array[LinkSite]
+  leaves : Array[String]
+  notices : Array[String]
 }
 
 #derive(@json.ToJson)

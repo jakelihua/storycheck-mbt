@@ -191,6 +191,24 @@ fn report_json(report : Array[String]) -> String {
 ///|
 fn main {
   let args = @env.args()
+  if args.length() >= 2 && ["--twee", "--twee-check"].contains(args[1]) {
+    if args.length() != 3 && args.length() != 4 {
+      println("Usage: --twee|--twee-check SOURCE [RULES_JSON]")
+      @env.exit(2)
+    }
+    let (code, data) = @engine.run(
+      args[1],
+      args[2],
+      10000,
+      if args.length() == 4 {
+        args[3]
+      } else {
+        "{}"
+      },
+    )
+    println(data)
+    @env.exit(code)
+  }
   if args.length() >= 2 &&
     ["--states", "--generate", "--replay"].contains(args[1]) {
     let required = if args[1] == "--replay" { 4 } else { 3 }
