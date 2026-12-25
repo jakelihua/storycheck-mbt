@@ -131,3 +131,14 @@ test "graphviz quoting and terminal marker" {
     "}",
   ])
 }
+
+///|
+test "exclude upstream and escapable loops" {
+  let details = []
+  let _ = analyze(
+    "{\"start\":\"a\",\"nodes\":{\"a\":[\"a\",\"b\",\"z\"],\"b\":[\"c\"],\"c\":[\"b\"],\"z\":[]},\"endings\":[\"z\"]}",
+    mode="--cycles",
+    details~,
+  )
+  assert_eq(details, ["CYCLE b -> c -> b"])
+}

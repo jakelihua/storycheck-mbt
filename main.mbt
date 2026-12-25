@@ -108,6 +108,47 @@ fn analyze(
       )
     }
   }
+  if mode == "--cycles" {
+    let visited : Map[String, Bool] = Map([])
+    let active : Map[String, Int32] = Map([])
+    for root in queue {
+      if visited.contains(root) || good.contains(root) {
+        continue
+      }
+      let stack = [root]
+      let next = [0]
+      visited[root] = true
+      active[root] = 0
+      while !stack.is_empty() {
+        let i = stack.length() - 1
+        let v = stack[i]
+        if next[i] == s.nodes[v].length() {
+          active[v] = -1
+          ignore(stack.pop())
+          ignore(next.pop())
+          continue
+        }
+        let w = s.nodes[v][next[i]]
+        next[i] += 1
+        if !parent.contains(w) || good.contains(w) {
+          continue
+        }
+        if !visited.contains(w) {
+          active[w] = stack.length()
+          visited[w] = true
+          stack.push(w)
+          next.push(0)
+        } else if active[w] >= 0 {
+          let path = []
+          for j = active[w]; j <= i; j = j + 1 {
+            path.push(stack[j])
+          }
+          path.push(w)
+          details.push("CYCLE " + path.join(" -> "))
+        }
+      }
+    }
+  }
   if mode == "--stats" {
     let mut trapped = 0
     let mut wins = 0
@@ -157,9 +198,10 @@ fn main {
     !json &&
     mode != "--stats" &&
     mode != "--dot" &&
+    mode != "--cycles" &&
     mode != "--paths" {
     println(
-      "Usage: moon run . -- [--json|--stats|--dot|--paths] '<story JSON>'",
+      "Usage: moon run . -- [--json|--stats|--dot|--cycles|--paths] '<story JSON>'",
     )
     @env.exit(2)
   }

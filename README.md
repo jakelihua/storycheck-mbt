@@ -67,3 +67,5 @@ start 是入口。nodes 将唯一节点名映射到可选目标列表。endings 
 `--stats` 统计可达节点占比、可达合法结局数，以及可达但无法通关的节点数。入口无效时不计算。
 
 `moon run . -- --dot "$(cat examples/fixed.json)" > story.dot` 导出通过检查的剧情图。入口为蓝色，结局为双圈。可选用 Graphviz 的 `dot -Tsvg story.dot -o story.svg` 渲染。检查失败时输出诊断，请先检查退出码。
+
+`--cycles` 在无法通关的可达分支上执行非递归深度优先遍历，遇到回边时打印实际循环路径。不会将上游节点列入循环，也不枚举所有简单环。
