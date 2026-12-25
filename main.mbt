@@ -103,19 +103,31 @@ fn analyze(raw : String) -> Array[String] raise {
 }
 
 ///|
+fn report_json(report : Array[String]) -> String {
+  Json::array(report.map(fn(s) { Json::string(s) })).stringify()
+}
+
+///|
 fn main {
   let args = @env.args()
-  if args.length() != 2 {
-    println("Usage: moon run . -- '<story JSON>'")
+  let json = args.length() == 3 && args[1] == "--json"
+  if args.length() != 2 && !json {
+    println("Usage: moon run . -- [--json] '<story JSON>'")
     @env.exit(2)
   }
-  let report = analyze(args[1]) catch {
+  let report = analyze(args[args.length() - 1]) catch {
     err => {
-      println("INVALID_JSON " + err.to_string())
+      let msg = "INVALID_JSON " + err.to_string()
+      println(if json { report_json([msg]) } else { msg })
       @env.exit(2)
     }
   }
-  if report.is_empty() {
+  if json {
+    println(report_json(report))
+    if !report.is_empty() {
+      @env.exit(1)
+    }
+  } else if report.is_empty() {
     println("OK")
   } else {
     for line in report {

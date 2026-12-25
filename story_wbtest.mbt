@@ -87,3 +87,10 @@ test "structural errors without entry" {
     ["BAD_START x", "MISSING_END y", "BROKEN_LINK a -> z"],
   )
 }
+
+///|
+test "round trip escaped diagnostics" {
+  let lines = ["broken \"choice\"", "换\n行"]
+  let parsed : Array[String] = @json.from_json(@json.parse(report_json(lines)))
+  assert_eq(lines, parsed)
+}

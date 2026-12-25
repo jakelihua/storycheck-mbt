@@ -57,3 +57,7 @@ start 是入口。nodes 将唯一节点名映射到可选目标列表。endings 
 ## 开发说明
 
 本项目使用 OpenAI Codex 辅助实现与测试。示例为原创合成剧情。代码按 MIT 许可发布，见 LICENSE。
+
+## 编辑器集成
+
+`moon run . -- --json "$(cat examples/trap.json)"` 输出 JSON 字符串数组，成功时为 `[]`。退出码保持不变。
