@@ -106,3 +106,14 @@ test "shortest playable ending" {
   assert_eq(issues, [])
   assert_eq(details, ["ENDING a -> z"])
 }
+
+///|
+test "measure partial coverage" {
+  let details = []
+  let _ = analyze(
+    "{\"start\":\"a\",\"nodes\":{\"a\":[\"b\",\"z\"],\"b\":[\"b\"],\"z\":[],\"u\":[]},\"endings\":[\"z\",\"u\"]}",
+    mode="--stats",
+    details~,
+  )
+  assert_eq(details, ["REACHABLE 3/4 ENDINGS 1 TRAPPED 1"])
+}

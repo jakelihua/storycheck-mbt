@@ -108,6 +108,24 @@ fn analyze(
       )
     }
   }
+  if mode == "--stats" {
+    let mut trapped = 0
+    let mut wins = 0
+    let mut total = 0
+    for id in s.nodes.keys() {
+      total += 1
+      if parent.contains(id) {
+        if !good.contains(id) {
+          trapped += 1
+        } else if declared.contains(id) && s.nodes[id].is_empty() {
+          wins += 1
+        }
+      }
+    }
+    details.push(
+      "REACHABLE \{queue.length()}/\{total} ENDINGS \{wins} TRAPPED \{trapped}",
+    )
+  }
   issues
 }
 
@@ -122,8 +140,8 @@ fn main {
   let mode = if args.length() == 3 { args[1] } else { "" }
   let json = mode == "--json"
   let details : Array[String] = []
-  if args.length() != 2 && !json && mode != "--paths" {
-    println("Usage: moon run . -- [--json|--paths] '<story JSON>'")
+  if args.length() != 2 && !json && mode != "--stats" && mode != "--paths" {
+    println("Usage: moon run . -- [--json|--stats|--paths] '<story JSON>'")
     @env.exit(2)
   }
   let report = analyze(args[args.length() - 1], mode~, details~) catch {
