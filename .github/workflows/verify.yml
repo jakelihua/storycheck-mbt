@@ -1,0 +1,36 @@
+name: Verify StoryCheck
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install MoonBit and test dependencies
+        run: |
+          curl --retry 3 -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/install-moon.sh"
+          MOON_HOME="$RUNNER_TEMP/moon" bash "$RUNNER_TEMP/install-moon.sh" '1.0.0-rc3+59b6157b9'
+          echo "MOON_HOME=$RUNNER_TEMP/moon" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/moon/bin" >> "$GITHUB_PATH"
+          npm install --no-save --no-package-lock --ignore-scripts @dagrejs/graphlib@2.2.4 playwright-core@1.56.1
+      - name: Compare the original CLI and run both backends, oracle, mutations and offline Chrome
+        run: |
+          mkdir -p "$RUNNER_TEMP/static"
+          git archive 46cfbfdeb60cdf3de8557fba5800fd53affde2b9 | tar x -C "$RUNNER_TEMP/static"
+          STATIC_DIR="$RUNNER_TEMP/static" sh scripts/verify.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: storycheck-offline
+          path: |
+            _build/storycheck.html
+            _build/initial.png
+            _build/mobile.png
+          if-no-files-found: error
