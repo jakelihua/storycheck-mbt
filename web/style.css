@@ -62,3 +62,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 @media(max-width:920px){.grid{grid-template-columns:100%}.inputs{margin-left:0}#inspect{min-height:0}#overview .metric{padding:0 12px}.legend .right{display:none}}
 @media(max-width:620px){.wrap{width:94%}.head{margin:18px 0}.row{gap:8px}.inputs select{width:100%}#overview .right{margin:6px 0 0;width:100%}#overview .metric{padding:0 9px}#qa .row div{width:100%}#qa .right{margin:6px 0 0}#qa,#overview,#inspect,#editor{padding:14px}.brand{font-size:19px}small{font-size:11px}.legend{padding:10px}.bar{padding:12px}#scroll{max-height:460px}}
+#fields.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+#ruleBox{padding-top:14px}
+#ruleBox textarea{min-height:190px;margin-top:8px}
+#source{white-space:pre;overflow:auto}
+#projection{color:var(--green);font-size:13px;margin:0 0 14px}
+.refs{margin:10px 0;gap:6px}
+.refs button{padding:4px 9px;color:var(--green);font-size:12px}
+#error,#overview{overflow-wrap:anywhere}
+#overview>div:first-child{min-width:0}
+@media(max-width:760px){#fields.split{grid-template-columns:100%;gap:0}#projection .right{margin-left:0}#editor label{margin-left:0}}

@@ -10,6 +10,8 @@ licenses = '\n'.join(p.read_text() for p in [Path('LICENSE'),core/'LICENSE',core
 bundle = Path('_build/js/release/build/web/bridge/bridge.js').read_bytes()
 samples = {key: Path('examples/'+key+'.json').read_text()
            for key in ['harbor','harbor-fixed','trust','trust-fixed']}
+samples['checkpoint'] = Path('examples/checkpoint.twee').read_text()
+samples['rules'] = Path('examples/checkpoint.rules.json').read_text()
 page = (Path('web/page.html').read_text()
         .replace('ENGINE_BASE64', base64.b64encode(bundle).decode())
         .replace('/* APP */', Path('web/app.js').read_text())

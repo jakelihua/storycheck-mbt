@@ -7,7 +7,7 @@ function el(tag, content, cls = '') {
 }
 const lost = s => ['NO_EXIT', 'DEAD_END'].includes(s.outcome);
 const labels = {SAFE:'可通关', ENDING:'合法结局', DEAD_END:'无可选操作', NO_EXIT:'无法通关', UNKNOWN:'未知'};
-let r, story, groups, selected, baseline, suite, raw, limit, fixed, custom, inspected;
+let projection, r, story, groups, selected, baseline, suite, raw, limit, fixed, custom, inspected;
 const call = (mode, tests = '') => JSON.parse(analyze(mode, raw, limit, tests));
 function invalidate(message = '') {
   $('error').textContent = message;
@@ -16,16 +16,30 @@ function invalidate(message = '') {
 }
 function run(reset = false) {
   invalidate();
+  if (reset) { baseline=null; suite=null; }
+  projection=null;
   raw = $('source').value;
   limit = Number($('limit').value);
   if (!Number.isInteger(limit) || limit < 1 || limit > 100000) return invalidate('状态上限必须为 1 到 100000 之间的整数。');
   try {
+    const twee=$('format').value==='twee';
+    $('projection').hidden=!twee;
+    if(twee) {
+      projection=call('--twee',$('rules').value.trim()||'{}');
+      if(projection.status==='INVALID') return invalidate(projection.error);
+      if(projection.notices.includes('NO_DECLARED_ENDINGS')) {
+        const leaves=projection.leaves.slice(0,10).join('、')||'无';
+        return invalidate('尚未指定结局。请在结局段落标题后加 [ending]，或填写 endings 数组。无出边的候选段落（最多 10 个）为 '+leaves);
+      }
+      raw=JSON.stringify(projection.model);
+      $('boundary').textContent='仅检查静态链接和附加规则，不运行原作'+(projection.notices.includes('HTML_NOT_EVALUATED')?'。HTML 未执行。':'。');
+    }
     r = call('--states');
     if (r.status === 'INVALID') return invalidate(r.error);
     story = JSON.parse(raw);
     groups = new Map(Object.keys(story.nodes).map(name => [name, []]));
     r.states.forEach((s,i) => groups.get(s.node).push(i));
-    if (reset) { baseline = null; suite = null; }
+
     if (!suite && r.status !== 'UNKNOWN') {
       suite = call('--generate');
       baseline = r.trapped;
@@ -81,6 +95,34 @@ function focusState(i, name) {
   const panel = $('inspect'), row = el('div','','row');
   row.append(el('h2',node),el('span',s ? labels[s.outcome] : '未到达','right pill ' + (s && lost(s) ? 'bad' : !s || s.outcome==='UNKNOWN' ? 'unknown' : '')));
   panel.replaceChildren(row);
+  if(projection) {
+    const refs=el('div','','row refs');
+    function lineButton(label,line) {
+      const button=el('button',label+' · 第 '+line+' 行');
+      button.onclick=()=>{
+        showEditor(true);
+        const src=$('source'), lines=src.value.split('\n');
+        const start=lines.slice(0,line-1).reduce((n,t)=>n+t.length+1,0);
+        src.focus();
+        src.setSelectionRange(start,start+lines[line-1].length);
+        src.scrollLeft=0;
+        src.scrollTop=Math.max(0,(line-3)*parseFloat(getComputedStyle(src).lineHeight));
+      };
+      refs.append(button);
+    }
+    lineButton('段落',projection.lines[node]);
+    if(s && s.parent>=0) {
+      const prev=r.states[s.parent].node;
+      const link=projection.links.find(l=>l.passage===prev && l.id===s.via);
+      if(link) lineButton('来路',link.line);
+    }
+    if(s?.blocked.length) {
+      const outgoing=projection.links.filter(l=>l.passage===node);
+      const lines=new Set(outgoing.map(l=>l.line));
+      for(const n of [...lines].slice(0,5)) lineButton('出路',n);
+    }
+    panel.append(refs);
+  }
   if (!s) { panel.append(el('p',r.status==='UNKNOWN'?'尚未发现该节点。':'检查指向这里的选项和条件。')); return; }
   const picker = el('select','');
   picker.setAttribute('aria-label','选择到达状态');
@@ -225,34 +267,78 @@ function choose(name) {
 function loadSample(repair=false) {
   fixed=repair;
   custom=false;
-  $('source').value=samples[$('preset').value+(fixed?'-fixed':'')];
+  const twee=$('preset').value==='checkpoint';
+  setFormat(twee?'twee':'json');
+  $('rules').value='';
+  if(twee) {
+    $('source').value=samples.checkpoint;
+    const config=JSON.parse(samples.rules);
+    if(fixed) config.rules.push({from:'站厅',id:'抄近路',to:'闸机',set:{'车票':1}});
+    $('rules').value=fixed?JSON.stringify(config,null,2):samples.rules;
+  } else $('source').value=samples[$('preset').value+(fixed?'-fixed':'')];
   $('repair').textContent=fixed?'还原原版':'应用样例修复';
   $('repair').disabled=false;
+  $('source').scrollTop=$('source').scrollLeft=0;
   $('limit').value=10000;
   run(!fixed);
 }
 $('preset').onchange=()=>loadSample();
 $('repair').onclick=()=>loadSample(!fixed);
 $('run').onclick=()=>run();
-$('edit').onclick=()=>{ $('editor').hidden=!$('editor').hidden; $('edit').textContent=$('editor').hidden?'编辑 JSON':'收起编辑器'; };
-$('source').oninput=()=>{custom=true; $('repair').disabled=true; invalidate('剧情已修改，请重新检查。');};
+function setFormat(format) {
+  $('format').value=format;
+  $('ruleBox').hidden=format!=='twee';
+  $('fields').classList.toggle('split',format==='twee');
+}
+function showEditor(visible) {
+  $('editor').hidden=!visible;
+  $('edit').textContent=visible?'收起编辑器':'编辑 / 导入';
+}
+function changed() {
+  custom=true;
+  $('preset').value='custom';
+  $('repair').textContent='应用样例修复';
+  $('repair').disabled=true;
+  invalidate('剧情已修改，请重新检查。');
+}
+$('edit').onclick=()=>showEditor($('editor').hidden);
+$('format').onchange=()=>{ setFormat($('format').value); changed(); };
+$('source').oninput=$('rules').oninput=changed;
 $('limit').oninput=()=>invalidate('预算已修改，请重新检查。');
 $('load').onclick=()=>$('file').click();
-$('file').onchange=async()=>{
-  const f=$('file').files[0];
-  if(!f) return;
-  $('source').value=await f.text();
-  $('file').value='';
-  $('source').oninput();
-  run(true);
-};
-$('save').onclick=()=>{
+$('loadRules').onclick=()=>$('ruleFile').click();
+function importFile(id,isRules) {
+  $(id).onchange=async()=>{
+    const f=$(id).files[0];
+    if(!f) return;
+    $(id).value='';
+    try {
+      const text=await f.text();
+      if(isRules) {
+        if(!text.trim()) return invalidate('规则文件为空。');
+        $('rules').value=text;
+      } else {
+        setFormat(/\.(tw|twee)$/i.test(f.name)?'twee':'json');
+        $('source').value=text;
+        $('source').scrollTop=$('source').scrollLeft=0;
+        $('rules').value='';
+      }
+      changed();
+      run(!isRules);
+    } catch(e) { invalidate(String(e)); }
+  };
+}
+importFile('file',false);
+importFile('ruleFile',true);
+function downloadJSON(data,filename) {
   const a=el('a','');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(suite,null,2)],{type:'application/json'}));
-  a.download='storycheck-tests.json';
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download=filename;
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-};
+}
+$('save').onclick=()=>downloadJSON(suite,'storycheck-tests.json');
+$('export').onclick=()=>downloadJSON(story,'storycheck-model.json');
 $('replay').onclick=()=>{
   const res=call('--replay',JSON.stringify(suite));
   $('result').textContent=res.status==='OK'?'全部通过 · '+res.checked+' 个检查点':

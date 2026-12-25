@@ -10,28 +10,36 @@
     <path d="M11 26V11m0 11c0-8 14-2 14-11" stroke="white" stroke-width="2.3"/>
     <g fill="white"><circle cx="11" cy="26" r="3"/><circle cx="11" cy="10" r="3"/></g><circle cx="25" cy="10" r="3.5" fill="#edbe68"/>
   </svg>
-  <b class="brand">StoryCheck</b><span class="tag">0.2</span>
+  <b class="brand">StoryCheck</b><span class="tag">0.3</span>
   <small class="right">●　MoonBit 本地运行</small>
 </div></header>
 <main class="wrap">
   <div class="row head">
     <div><h1>剧情状态检查</h1><span>找到玩家从哪一步开始，再也走不到结局。</span></div>
     <div class="right row inputs">
-      <select aria-label="选择合成样例" id="preset"><option value="harbor">合成样例 · 潮门的钥匙</option><option value="trust">合成样例 · 渡口之约</option></select>
-      <button id="edit">编辑 JSON</button>
+      <select aria-label="选择合成样例" id="preset"><option value="harbor">合成样例 · 潮门的钥匙</option><option value="trust">合成样例 · 渡口之约</option><option value="checkpoint">Twee 合成样例 · 末班车</option><option value="custom" disabled>自定义剧情</option></select>
+      <button id="edit">编辑 / 导入</button>
       <button class="primary" id="repair">应用样例修复</button>
     </div>
   </div>
   <section id="editor" hidden>
-    <div class="row"><b>剧情源文件</b><small>仅在本地解析，修改后点击重新检查</small>
+    <div class="row"><select id="format" aria-label="输入格式"><option value="json">StoryCheck JSON</option><option value="twee">Twine · Twee 文本</option></select><small>仅在本地解析</small>
       <label class="right">状态上限 <input type="number" id="limit" value="10000" min="1" max="100000"></label>
-      <button id="load">导入 JSON</button><input hidden id="file" type="file" accept=".json,application/json">
+      <button id="load">导入剧情</button><input hidden id="file" type="file" accept=".json,.tw,.twee,application/json">
       <button class="primary" id="run">重新检查</button>
     </div>
-    <textarea spellcheck="false" aria-label="剧情 JSON" id="source"></textarea>
+    <div id="fields">
+      <textarea spellcheck="false" aria-label="剧情源文件" id="source"></textarea>
+      <div id="ruleBox" hidden>
+        <div class="row"><b>状态规则 · JSON</b><button id="loadRules" class="right">导入规则</button><input hidden id="ruleFile" type="file" accept=".json"></div>
+        <textarea spellcheck="false" aria-label="状态规则" id="rules" placeholder='{"endings":["End"]}'></textarea>
+        <small>仅解析单行静态链接。用 [ending] 标签或 endings 数组声明结局，可用 rules 补充条件和写入。</small>
+      </div>
+    </div>
   </section>
   <div id="error" role="alert" hidden></div>
   <div id="output" hidden>
+    <div class="row" id="projection" hidden><b>Twee 链接图</b><span id="boundary"></span><button class="right" id="export">下载模型 JSON</button></div>
     <section id="overview" class="row" role="status"></section>
     <div class="grid">
       <section class="graph">
