@@ -1,0 +1,111 @@
+///|
+#derive(FromJson)
+struct Story {
+  start : String
+  nodes : Map[String, Array[String]]
+  endings : Array[String]
+}
+
+///|
+fn analyze(raw : String) -> Array[String] raise {
+  let s : Story = @json.from_json(@json.parse(raw, reject_duplicate_keys=true))
+  let issues : Array[String] = []
+  let rev : Map[String, Array[String]] = Map([])
+  for id in s.nodes.keys() {
+    rev[id] = []
+  }
+  if !s.nodes.contains(s.start) {
+    return ["BAD_START " + s.start]
+  }
+  let good : Map[String, Bool] = Map([])
+  let back : Array[String] = []
+  for e in s.endings {
+    if !s.nodes.contains(e) {
+      issues.push("MISSING_END " + e)
+    } else if s.nodes[e].length() > 0 {
+      issues.push("END_HAS_CHOICES " + e)
+    } else if !good.contains(e) {
+      good[e] = true
+      back.push(e)
+    }
+  }
+  for id, choices in s.nodes {
+    for dest in choices {
+      if rev.contains(dest) {
+        rev[dest].push(id)
+      } else {
+        issues.push("BROKEN_LINK " + id + " -> " + dest)
+      }
+    }
+  }
+  // Reverse reachability marks every node with at least one valid exit.
+  for i = 0; i < back.length(); i = i + 1 {
+    for prev in rev[back[i]] {
+      if !good.contains(prev) {
+        good[prev] = true
+        back.push(prev)
+      }
+    }
+  }
+  // The first predecessor found by BFS gives a shortest reproduction path.
+  let parent : Map[String, String] = Map([])
+  parent[s.start] = s.start
+  let queue = [s.start]
+  for i = 0; i < queue.length(); i = i + 1 {
+    let here = queue[i]
+    for dest in s.nodes[here] {
+      if s.nodes.contains(dest) && !parent.contains(dest) {
+        parent[dest] = here
+        queue.push(dest)
+      }
+    }
+  }
+  for id, choices in s.nodes {
+    if !parent.contains(id) {
+      issues.push(
+        (if s.endings.contains(id) {
+          "UNREACHABLE_END "
+        } else {
+          "UNREACHABLE "
+        }) +
+        id,
+      )
+    } else if !good.contains(id) {
+      let mut cursor = id
+      let route = [id]
+      while cursor != s.start {
+        cursor = parent[cursor]
+        route.push(cursor)
+      }
+      route.rev_in_place()
+      issues.push(
+        (if choices.is_empty() { "DEAD_END " } else { "NO_EXIT " }) +
+        route.join(" -> "),
+      )
+    }
+  }
+  issues
+}
+
+///|
+fn main {
+  let args = @env.args()
+  if args.length() != 2 {
+    println("Usage: moon run . -- '<story JSON>'")
+    @env.exit(2)
+  }
+  let report = analyze(args[1]) catch {
+    err => {
+      println("INVALID_JSON " + err.to_string())
+      @env.exit(2)
+    }
+  }
+  if report.is_empty() {
+    println("OK")
+  } else {
+    for line in report {
+      println(line)
+    }
+    @env.exit(1)
+  }
+}
